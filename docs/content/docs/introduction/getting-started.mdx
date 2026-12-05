@@ -28,7 +28,7 @@ description: ビルドしてクライアントを起動し、MCP クライアン
 
 ## サーバー側の準備
 
-[Velocity のオフラインバイパス](/docs/guides/velocity-bypass) を設定し、Paper でボットに `/tp` と `/gamemode` の権限を付けます。
+[Velocity のオフラインバイパス](/docs/guides/velocity-bypass) を設定し、[ボットの権限](/docs/guides/permissions) を付けます。
 
 ## クライアントの起動
 
@@ -47,7 +47,10 @@ client/run.sh <velocity のホスト> [ポート]
 |----------|--------|------|
 | `MCSS_INSTANCE` | `./instance` | ゲームディレクトリ |
 | `MCSS_USERNAME` | `ScreenshotBot` | ボットのユーザー名 |
-| `MCSS_MCP_PORT` | `25580` | MCP のポート (`127.0.0.1` のみで待ち受け) |
+| `MCSS_SERVER_HOST` / `MCSS_SERVER_PORT` | なし / `25565` | 引数を省略したときの接続先 |
+| `MCSS_MCP_PORT` | `25580` | MCP のポート |
+| `MCSS_MCP_BIND` | `127.0.0.1` | MCP の待ち受けアドレス。ループバック以外にするには `MCSS_MCP_TOKEN` が必要 |
+| `MCSS_MCP_TOKEN` | なし | 設定すると `Authorization: Bearer <token>` を必須にする |
 | `MCSS_WIDTH` / `MCSS_HEIGHT` | `1920` / `1080` | 撮影解像度 |
 | `MCSS_HEADLESS` | 自動 | `1` でヘッドレスを強制、`0` で通常のウィンドウ |
 
@@ -55,7 +58,7 @@ client/run.sh <velocity のホスト> [ポート]
 
 ## MCP クライアントの設定
 
-MCP サーバーは `127.0.0.1` でしか待ち受けません。別のマシンから使う場合は SSH トンネルを張ります。
+MCP サーバーは既定で `127.0.0.1` でしか待ち受けません。別のマシンから使う場合は SSH トンネルを張るか、`MCSS_MCP_TOKEN` を設定して公開します ([Kubernetes で動かす](/docs/guides/kubernetes))。
 
 ```bash
 ssh -N -L 25580:127.0.0.1:25580 <クライアントのホスト>
@@ -65,6 +68,9 @@ Claude Code の場合は次のように登録します。
 
 ```bash
 claude mcp add --transport http mc-screenshot http://127.0.0.1:25580/mcp
+
+# トークンを設定している場合
+claude mcp add --transport http mc-screenshot https://<ホスト>/mcp --header "Authorization: Bearer <token>"
 ```
 
 最初に一度、ボットを spectator にしておきます。spectator でないと空中に tp したときに落下し、ボット自身の影も写ります。

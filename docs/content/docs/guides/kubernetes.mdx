@@ -1,0 +1,29 @@
+---
+title: Kubernetes で動かす
+description: コンテナイメージと、GPU 付きの Pod で動かすときの設定
+---
+
+# Kubernetes で動かす
+
+`ghcr.io/morinoparty/mc-screenshot-mcp` にイメージを公開しています。main への push で `main` / `sha-<short>`、リリースで `<version>` のタグが付きます。
+
+イメージには gamescope、Mesa (RADV / radeonsi)、portablemc と Fabric mod が入っています。Java は portablemc が Mojang の JVM を取得します。
+
+## 必要なもの
+
+| 項目 | 内容 |
+|------|------|
+| GPU | `/dev/dri` の render node。device plugin などで Pod に渡す。gamescope は Vulkan (`VK_EXT_physical_device_drm`) が必要 |
+| ボリューム | `/data` に永続ボリューム (ゲーム本体・JVM・ライブラリで約 1GB)。無いと起動のたびに取得し直す |
+| 環境変数 | `MCSS_SERVER_HOST` / `MCSS_SERVER_PORT`、`MCSS_MCP_BIND=0.0.0.0`、Secret から `MCSS_MCP_TOKEN` |
+
+## MCP の公開
+
+`MCSS_MCP_BIND` をループバック以外にすると、`MCSS_MCP_TOKEN` が無い場合は起動しません。
+`screenshot` はチャンクの描画と `settle_ms` を待つので数十秒かかります。Ingress のタイムアウトを延ばしてください (Cilium なら `ingress.cilium.io/request-timeout: 300s`)。
+
+## オフラインバイパスの IP
+
+Velocity の `addresses` には、Velocity から見たボットの接続元 IP を書きます。
+クラスタの外にある Velocity へつなぐ場合は、Pod の通信が出ていく拠点のグローバル IP になります。
+同じ IP から接続できる人はボットの名前でログインできるので、ボットの権限は [ボットの権限](/docs/guides/permissions) の範囲にとどめてください。

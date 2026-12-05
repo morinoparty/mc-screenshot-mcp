@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Start the screenshot client and join a server.
-#   client/run.sh <host> [port]
+#   client/run.sh <host> [port]      (or set MCSS_SERVER_HOST / MCSS_SERVER_PORT)
 # Env: MCSS_INSTANCE (default ./instance), MCSS_USERNAME (ScreenshotBot), MCSS_MCP_PORT (25580),
-#      MCSS_WIDTH/MCSS_HEIGHT (1920x1080), MCSS_HEADLESS (auto: 1 when there is no display).
+#      MCSS_WIDTH/MCSS_HEIGHT (1920x1080), MCSS_HEADLESS (auto: 1 when there is no display),
+#      MCSS_MCP_BIND (127.0.0.1) and MCSS_MCP_TOKEN (required when MCSS_MCP_BIND is not loopback).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
-host="${1:?usage: $0 <host> [port]}"
-port="${2:-25565}"
+host="${1:-${MCSS_SERVER_HOST:?usage: $0 <host> [port]}}"
+port="${2:-${MCSS_SERVER_PORT:-25565}}"
 inst="${MCSS_INSTANCE:-$root/instance}"
 width="${MCSS_WIDTH:-1920}"
 height="${MCSS_HEIGHT:-1080}"
@@ -47,6 +48,11 @@ launch=(uvx portablemc@5.0.6 --main-dir "$inst" start fabric:26.3:0.20.1
   "--jvm-arg=-Xmx4G,-Dmcscreenshot.port=${MCSS_MCP_PORT:-25580}")
 headless="${MCSS_HEADLESS:-$([[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && echo 1 || echo 0)}"
 if [[ "$headless" == 1 ]]; then
+  # gamescope needs a runtime dir; containers usually have none
+  if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
+    XDG_RUNTIME_DIR="$(mktemp -d)"
+    export XDG_RUNTIME_DIR
+  fi
   # GPU-backed headless display (Xvfb would fall back to llvmpipe). Check the log for "GL Renderer".
   exec gamescope --backend headless -W "$width" -H "$height" -w "$width" -h "$height" -- "${launch[@]}"
 fi

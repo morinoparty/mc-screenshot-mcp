@@ -10,14 +10,15 @@ import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.concurrent.Executors;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Minimal MCP server (Streamable HTTP transport, JSON responses only) on 127.0.0.1.
- * Reach it from another host through an SSH tunnel.
+ * Minimal MCP server (Streamable HTTP transport, JSON responses only).
+ * Listens on 127.0.0.1 by default; a non-loopback bind address requires a bearer token.
  */
 public final class ScreenshotMcp implements ClientModInitializer {
     static final Logger LOG = LoggerFactory.getLogger("mc-screenshot-mcp");
@@ -33,25 +34,45 @@ public final class ScreenshotMcp implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        int port = Integer.getInteger("mcscreenshot.port", 25580);
+        String token = System.getenv("MCSS_MCP_TOKEN");
+        String bind = System.getenv().getOrDefault("MCSS_MCP_BIND", "127.0.0.1");
         try {
-            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
-            server.createContext("/mcp", ScreenshotMcp::handle);
-            // one camera: tool calls run one at a time
-            server.setExecutor(Executors.newSingleThreadExecutor(r -> new Thread(r, "mc-screenshot-mcp")));
-            server.start();
-            LOG.info("MCP endpoint: http://127.0.0.1:{}/mcp", port);
+            HttpServer server = start(InetAddress.getByName(bind), Integer.getInteger("mcscreenshot.port", 25580), token);
+            LOG.info("MCP endpoint: http://{}:{}/mcp (bearer token {})", bind, server.getAddress().getPort(),
+                token == null || token.isEmpty() ? "off" : "required");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private static void handle(HttpExchange ex) throws IOException {
+    static HttpServer start(InetAddress bind, int port, String token) throws IOException {
+        byte[] expected = token == null || token.isEmpty() ? null : ("Bearer " + token).getBytes(StandardCharsets.UTF_8);
+        if (expected == null && !bind.isLoopbackAddress()) {
+            throw new IllegalStateException("refusing to listen on " + bind.getHostAddress() + " without MCSS_MCP_TOKEN");
+        }
+        HttpServer server = HttpServer.create(new InetSocketAddress(bind, port), 0);
+        server.createContext("/mcp", ex -> handle(ex, expected));
+        // one camera: tool calls run one at a time
+        server.setExecutor(Executors.newSingleThreadExecutor(r -> new Thread(r, "mc-screenshot-mcp")));
+        server.start();
+        return server;
+    }
+
+    private static void handle(HttpExchange ex, byte[] expectedAuth) throws IOException {
         try (ex) {
             // browsers always send Origin; MCP clients don't. Blocks DNS-rebinding / drive-by requests.
             if (ex.getRequestHeaders().containsKey("Origin")) {
                 ex.sendResponseHeaders(403, -1);
                 return;
+            }
+            if (expectedAuth != null) {
+                String auth = ex.getRequestHeaders().getFirst("Authorization");
+                // constant-time compare so the token can't be guessed byte by byte from response timing
+                if (auth == null || !MessageDigest.isEqual(auth.getBytes(StandardCharsets.UTF_8), expectedAuth)) {
+                    ex.getResponseHeaders().set("WWW-Authenticate", "Bearer");
+                    ex.sendResponseHeaders(401, -1);
+                    return;
+                }
             }
             if (!"POST".equals(ex.getRequestMethod())) {
                 ex.sendResponseHeaders(405, -1);
