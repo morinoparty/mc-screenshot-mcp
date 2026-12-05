@@ -54,11 +54,13 @@ final class Session {
         if (!call(() -> MC.player != null && MC.level != null)) {
             if (ADDRESS.isEmpty()) throw new IllegalStateException("not connected and no server configured (MCSS_SERVER_HOST)");
             call(() -> {
-                ConnectScreen.startConnecting(new TitleScreen(), MC, ServerAddress.parseString(ADDRESS),
-                    new ServerData("mcp", ADDRESS, ServerData.Type.OTHER), false, null);
+                ServerData data = new ServerData("mcp", ADDRESS, ServerData.Type.OTHER);
+                // accept server resource packs without the Yes/No prompt, so shots look like what players see
+                data.setResourcePackStatus(ServerData.ServerPackStatus.ENABLED);
+                ConnectScreen.startConnecting(new TitleScreen(), MC, ServerAddress.parseString(ADDRESS), data, false, null);
                 return true;
             });
-            waitFor(() -> MC.player != null && MC.level != null && MC.gui.screen() == null, 60_000, "joining " + ADDRESS);
+            waitFor(() -> MC.player != null && MC.level != null && MC.gui.screen() == null && MC.gui.overlay() == null, 120_000, "joining " + ADDRESS);
             backend = null;
             spectate();
             note = "joined " + ADDRESS + "\n";
@@ -73,8 +75,8 @@ final class Session {
             // shortcut: right after joining we don't know which backend the proxy picked; when /server targets the one
             // we are on, the level never changes, so a switch that hasn't started within 5s counts as "already there".
             boolean started = poll(() -> MC.level != before, 5_000);
-            if (started) waitFor(() -> MC.player != null && MC.level != null && MC.level != before && MC.gui.screen() == null,
-                60_000, "switching to " + server);
+            if (started) waitFor(() -> MC.player != null && MC.level != null && MC.level != before && MC.gui.screen() == null && MC.gui.overlay() == null,
+                120_000, "switching to " + server);
             backend = server;
             if (started) spectate();
             note += (started ? "switched to " : "already on ") + server + "\n";
