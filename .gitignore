@@ -1,0 +1,9 @@
+.gradle/
+build/
+.idea/
+run/
+instance/
+docs/node_modules/
+docs/.next/
+docs/.source/
+logs/

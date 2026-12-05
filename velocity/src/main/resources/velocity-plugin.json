@@ -1,0 +1,8 @@
+{
+  "id": "screenshot-bypass",
+  "name": "ScreenshotBypass",
+  "version": "${version}",
+  "description": "Lets the screenshot bot join in offline mode when both its name and IP match.",
+  "authors": ["morinoparty"],
+  "main": "party.morino.screenshotbypass.ScreenshotBypass"
+}

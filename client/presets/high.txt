@@ -1,0 +1,4 @@
+# Better quality for final shots (Complementary option names).
+SHADOW_QUALITY=4
+SSAO_QUALI_DEFINE=3
+LIGHTSHAFT_QUALI_DEFINE=3
