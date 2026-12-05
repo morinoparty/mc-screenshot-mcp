@@ -1,10 +1,12 @@
 package party.morino.mcscreenshot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -13,20 +15,50 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ScreenshotMcpTest {
-    private static final int PORT = 25599;
     private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static int port;
+    private static int securedPort;
 
     @BeforeAll
-    static void start() {
-        System.setProperty("mcscreenshot.port", String.valueOf(PORT));
-        new ScreenshotMcp().onInitializeClient();
+    static void start() throws Exception {
+        port = ScreenshotMcp.start(InetAddress.getLoopbackAddress(), 0, null).getAddress().getPort();
+        securedPort = ScreenshotMcp.start(InetAddress.getLoopbackAddress(), 0, "s3cret").getAddress().getPort();
     }
 
     private static HttpResponse<String> post(String body, String origin) throws Exception {
-        var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + PORT + "/mcp"))
+        return send(port, body, origin, null);
+    }
+
+    private static HttpResponse<String> send(int target, String body, String origin, String auth) throws Exception {
+        var req = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + target + "/mcp"))
             .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
         if (origin != null) req.header("Origin", origin);
+        if (auth != null) req.header("Authorization", auth);
         return HTTP.send(req.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static final String PING = "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"ping\"}";
+
+    @Test
+    void tokenIsRequiredWhenConfigured() throws Exception {
+        var res = send(securedPort, PING, null, null);
+        assertEquals(401, res.statusCode());
+        assertEquals("Bearer", res.headers().firstValue("WWW-Authenticate").orElse(""));
+    }
+
+    @Test
+    void wrongTokenIsRejected() throws Exception {
+        assertEquals(401, send(securedPort, PING, null, "Bearer nope").statusCode());
+    }
+
+    @Test
+    void rightTokenIsAccepted() throws Exception {
+        assertEquals(200, send(securedPort, PING, null, "Bearer s3cret").statusCode());
+    }
+
+    @Test
+    void nonLoopbackBindNeedsToken() {
+        assertThrows(IllegalStateException.class, () -> ScreenshotMcp.start(InetAddress.getByName("0.0.0.0"), 0, null));
     }
 
     @Test
