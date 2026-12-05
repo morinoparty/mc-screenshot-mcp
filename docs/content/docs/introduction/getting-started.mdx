@@ -14,7 +14,7 @@ description: ビルドしてクライアントを起動し、MCP クライアン
 | Java 25 | Gradle ビルド |
 | `uv` (`uvx`) | portablemc 5.0.6 の実行 |
 | `curl` / `jq` / `sha512sum` | Modrinth からの取得と検証 |
-| `gamescope` | GPU を使うヘッドレス表示 (Vulkan が必要) |
+| `cage`、`wlr-randr`、`Xwayland` | GPU を使うヘッドレス表示 |
 | GPU と Mesa / ドライバー | シェーダーの描画。Xvfb (llvmpipe) では実用になりません |
 
 ## ビルド
@@ -41,7 +41,7 @@ client/run.sh <velocity のホスト> [ポート]
 1. `client/modrinth.txt` の mod とシェーダーパックを Modrinth から取得し、sha512 を検証します。`mods/` は毎回作り直します。
 2. ビルド済みの Fabric mod を `mods/` にコピーします。
 3. `client/presets/` を `instance/mcp-presets` にリンクし、初回だけ `options.txt` と `config/iris.properties` を置きます。
-4. `DISPLAY` も `WAYLAND_DISPLAY` もなければ gamescope のヘッドレスバックエンドで起動します。
+4. `DISPLAY` も `WAYLAND_DISPLAY` もなければ cage のヘッドレス出力で起動します。ゲームは Xwayland 経由で GPU の OpenGL を使います。ログの `OpenGL Renderer` が `llvmpipe` ならソフトウェア描画です。
 
 | 環境変数 | 既定値 | 説明 |
 |----------|--------|------|

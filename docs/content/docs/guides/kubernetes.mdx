@@ -7,13 +7,13 @@ description: コンテナイメージと、GPU 付きの Pod で動かすとき�
 
 `ghcr.io/morinoparty/mc-screenshot-mcp` にイメージを公開しています。main への push で `main` / `sha-<short>`、リリースで `<version>` のタグが付きます。
 
-イメージには gamescope、Mesa (RADV / radeonsi)、portablemc と Fabric mod が入っています。Java は portablemc が Mojang の JVM を取得します。
+イメージには cage (wlroots) と Xwayland、Mesa、portablemc と Fabric mod が入っています。Java は portablemc が Mojang の JVM を取得します。
 
 ## 必要なもの
 
 | 項目 | 内容 |
 |------|------|
-| GPU | `/dev/dri` の render node。device plugin などで Pod に渡す。gamescope は Vulkan (`VK_EXT_physical_device_drm`) が必要 |
+| GPU | `/dev/dri` の render node。device plugin などで Pod に渡す。OpenGL (radeonsi など) が使えればよく、Vulkan は不要 |
 | ボリューム | `/data` に永続ボリューム (ゲーム本体・JVM・ライブラリで約 1GB)。無いと起動のたびに取得し直す |
 | 環境変数 | `MCSS_SERVER_HOST` / `MCSS_SERVER_PORT`、`MCSS_MCP_BIND=0.0.0.0`、Secret から `MCSS_MCP_TOKEN` |
 

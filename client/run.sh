@@ -48,12 +48,17 @@ launch=(uvx portablemc@5.0.6 --main-dir "$inst" start fabric:26.3:0.20.1
   "--jvm-arg=-Xmx4G,-Dmcscreenshot.port=${MCSS_MCP_PORT:-25580}")
 headless="${MCSS_HEADLESS:-$([[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && echo 1 || echo 0)}"
 if [[ "$headless" == 1 ]]; then
-  # gamescope needs a runtime dir; containers usually have none
+  # cage needs a runtime dir; containers usually have none
   if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
     XDG_RUNTIME_DIR="$(mktemp -d)"
     export XDG_RUNTIME_DIR
   fi
-  # GPU-backed headless display (Xvfb would fall back to llvmpipe). Check the log for "GL Renderer".
-  exec gamescope --backend headless -W "$width" -H "$height" -w "$width" -h "$height" -- "${launch[@]}"
+  # Headless Wayland compositor composited with GLES on the first render node; the game runs through Xwayland
+  # (glamor), so its GL is on the GPU. Native Wayland EGL fails with "glGetError mismatch", Xvfb falls back to
+  # llvmpipe and gamescope needs Vulkan extensions GCN1 lacks. Check the log for "OpenGL Renderer".
+  # The headless output starts at 1280x720, so resize it before starting the game.
+  export WLR_BACKENDS=headless WLR_RENDERER="${WLR_RENDERER:-gles2}" WLR_LIBINPUT_NO_DEVICES=1
+  exec cage -- sh -c 'wlr-randr --output HEADLESS-1 --custom-mode "$0" && exec "$@"' \
+    "${width}x${height}" "${launch[@]}"
 fi
 exec "${launch[@]}"

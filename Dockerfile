@@ -6,13 +6,12 @@ ARG VERSION=VersionPlaceholder
 RUN sed -i "s/VersionPlaceholder/${VERSION}/" gradle.properties && ./gradlew :fabric:build -x test --no-daemon
 
 FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-# gamescope は trixie では backports の contrib にだけある。Java は portablemc が Mojang の JVM を取得するので入れない
-RUN echo 'deb http://deb.debian.org/debian trixie-backports main contrib' > /etc/apt/sources.list.d/backports.list \
- && apt-get update \
- && apt-get install -y --no-install-recommends -t trixie-backports gamescope \
+# 表示は cage(wlroots)の headless 出力。合成は GLES、ゲームは radeonsi などの GL で描くので Vulkan は要らない
+# (gamescope は Vulkan の拡張が足りず GCN1 の GPU で起動しない)。Java は portablemc が Mojang の JVM を取得するので入れない
+RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates curl jq coreutils \
-      mesa-vulkan-drivers libgl1-mesa-dri libgl1 libegl1 xwayland \
+      ca-certificates curl jq coreutils cage wlr-randr xwayland \
+      libgl1-mesa-dri libgl1 libegl1 libgles2 \
       libx11-6 libxext6 libxcursor1 libxrandr2 libxi6 libxxf86vm1 libxkbcommon0 \
       libwayland-client0 libwayland-egl1 libasound2t64 libudev1 \
  && rm -rf /var/lib/apt/lists/*
@@ -23,7 +22,5 @@ RUN uvx portablemc@5.0.6 --help > /dev/null
 COPY client /app/client
 COPY --from=build /src/fabric/build/libs/ /app/fabric/build/libs/
 # /data に永続ボリュームを付ける (ゲーム本体・JVM・ワールドのキャッシュで約 1GB)
-# Debian の gamescope は /usr/games に入る
-ENV PATH=/usr/games:$PATH
 ENV MCSS_INSTANCE=/data
 ENTRYPOINT ["/app/client/run.sh"]
