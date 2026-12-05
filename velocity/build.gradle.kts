@@ -14,6 +14,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+base { archivesName = "mc-screenshot-mcp-velocity" }
+
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 
 tasks.test { useJUnitPlatform() }

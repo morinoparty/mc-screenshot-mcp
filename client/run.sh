@@ -33,7 +33,7 @@ while read -r dir id _; do
 done < "$here/modrinth.txt"
 
 # 2. this mod (build it first: ./gradlew :fabric:build)
-jar=$(ls -t "$root"/fabric/build/libs/mc-screenshot-mcp-*.jar | head -1)
+jar=$(ls -t "$root"/fabric/build/libs/mc-screenshot-mcp-fabric-*.jar | head -1)
 cp "$jar" "$inst/mods/"
 
 # 3. presets (edit client/presets/*.txt), default options and shader selection on first run only

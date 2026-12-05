@@ -2,7 +2,7 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
-base { archivesName = "mc-screenshot-mcp" }
+base { archivesName = "mc-screenshot-mcp-fabric" }
 
 repositories {
     maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
