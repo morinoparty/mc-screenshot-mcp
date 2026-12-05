@@ -11,7 +11,8 @@ description: online-mode の Velocity に、ボットだけをオフラインで
 ## 導入
 
 1. `velocity/build/libs/mc-screenshot-mcp-velocity-<version>.jar` を Velocity の `plugins/` に置き、Velocity を起動します。
-2. 生成された `plugins/screenshot-bypass/config.properties` を編集し、Velocity を再起動します。
+2. 生成された `plugins/screenshot-bypass/config.properties` を編集します。ログインのたびに読み直すので、再起動は不要です。
+   名前が一致して IP が合わなかった場合は、実際の接続元 IP を `no offline bypass for ...` としてログに出します。
 
 ```properties
 # カンマ区切り。両方が一致したときだけオフラインで通す

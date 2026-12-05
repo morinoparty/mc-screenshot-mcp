@@ -20,8 +20,6 @@ import org.slf4j.Logger;
 public final class ScreenshotBypass {
     private final Logger logger;
     private final Path dataDirectory;
-    private Set<String> usernames = Set.of();
-    private Set<InetAddress> addresses = Set.of();
 
     @Inject
     public ScreenshotBypass(Logger logger, @DataDirectory Path dataDirectory) {
@@ -31,37 +29,54 @@ public final class ScreenshotBypass {
 
     @Subscribe
     public void onProxyInitialize(ProxyInitializeEvent event) throws IOException {
-        Path file = dataDirectory.resolve("config.properties");
+        Path file = configFile();
         if (Files.notExists(file)) {
             Files.createDirectories(dataDirectory);
             Files.writeString(file, """
                 # Offline login is allowed only when BOTH the username and the remote IP match.
-                # Comma separated. Example:
+                # Comma separated. Read on every login, so edits apply without a restart. Example:
                 # usernames=ScreenshotBot
                 # addresses=203.0.113.10
                 usernames=
                 addresses=
                 """);
         }
-        Properties props = new Properties();
-        try (Reader r = Files.newBufferedReader(file)) {
-            props.load(r);
-        }
-        usernames = split(props.getProperty("usernames", ""));
-        // literal IPs only: getByName on a hostname would trust DNS
-        addresses = split(props.getProperty("addresses", "")).stream()
-            .map(ScreenshotBypass::parseIpLiteral).collect(Collectors.toUnmodifiableSet());
-        logger.info("offline bypass for {} from {}", usernames, addresses);
     }
 
     @Subscribe
     public void onPreLogin(PreLoginEvent event) {
         if (!event.getResult().isAllowed()) return;
+        String username = event.getUsername();
         InetAddress remote = event.getConnection().getRemoteAddress().getAddress();
-        if (shouldBypass(usernames, addresses, event.getUsername(), remote)) {
-            logger.info("offline bypass: {} from {}", event.getUsername(), remote.getHostAddress());
-            event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());
+        Properties props = new Properties();
+        // re-read every login: the file is tiny, and this also works when the plugin was loaded after startup
+        try (Reader r = Files.newBufferedReader(configFile())) {
+            props.load(r);
+        } catch (IOException e) {
+            logger.warn("cannot read {}: {}", configFile(), e.toString());
+            return;
         }
+        Set<String> usernames = split(props.getProperty("usernames", ""));
+        if (!usernames.contains(username)) return;
+        Set<InetAddress> addresses;
+        try {
+            // literal IPs only: getByName on a hostname would trust DNS
+            addresses = split(props.getProperty("addresses", "")).stream()
+                .map(ScreenshotBypass::parseIpLiteral).collect(Collectors.toUnmodifiableSet());
+        } catch (IllegalArgumentException e) {
+            logger.warn("bad addresses in {}: {}", configFile(), e.getMessage());
+            return;
+        }
+        if (shouldBypass(usernames, addresses, username, remote)) {
+            logger.info("offline bypass: {} from {}", username, remote.getHostAddress());
+            event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());
+        } else {
+            logger.warn("no offline bypass for {}: remote {} is not in addresses {}", username, remote.getHostAddress(), addresses);
+        }
+    }
+
+    private Path configFile() {
+        return dataDirectory.resolve("config.properties");
     }
 
     static boolean shouldBypass(Set<String> usernames, Set<InetAddress> addresses, String username, InetAddress remote) {
