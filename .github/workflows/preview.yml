@@ -1,0 +1,284 @@
+name: preview.yml
+on:
+  pull_request:
+    types: [opened, synchronize, closed]
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+  AWS_EC2_METADATA_DISABLED: true
+  AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
+  AWS_CLI_FILE_ENCODING: UTF-8
+  AWS_DEFAULT_S3_SIGNATURE_VERSION: s3v4
+  S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
+  S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
+  # 公開 URL のベース (末尾スラッシュなし)。プレビュー URL は ${S3_PUBLIC_URL}/${PROJECT_PATH}/<sha>/... になる
+  S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
+  PROJECT_NAME: mc-screenshot-mcp
+  # S3 とプレビュー URL で共通利用するプロジェクトのパスプレフィックス。
+  PROJECT_PATH: mc-screenshot-mcp
+
+jobs:
+  # 共通の前処理：コミットSHAを取得
+  setup:
+    if: ${{ github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    outputs:
+      commit_sha: ${{ steps.vars.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set short git commit SHA
+        id: vars
+        run: |
+          calculatedSha=$(git rev-parse --short HEAD)
+          echo "commit_sha=$calculatedSha" >> $GITHUB_OUTPUT
+
+  # Gradle ビルドジョブ
+  build-gradle:
+    needs: setup
+    runs-on: ubuntu-latest
+    outputs:
+      test_total: ${{ steps.publish-test-results.outputs.total }}
+      test_passed: ${{ steps.publish-test-results.outputs.passed }}
+      test_skipped: ${{ steps.publish-test-results.outputs.skipped }}
+      test_failed: ${{ steps.publish-test-results.outputs.failed }}
+      attestation_url: ${{ steps.attest.outputs.attestation-url }}
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      # Gradle キャッシュの設定（setup-gradle を使用）
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      - name: Set version
+        run: sed -i "s/VersionPlaceholder/${{ env.COMMIT_SHORT_SHA }}/" ./gradle.properties
+
+      - name: Build with Gradle
+        continue-on-error: true
+        run: ./gradlew build
+
+      - name: Publish test results
+        id: publish-test-results
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        if: success() || failure()
+        with:
+          report_paths: './**/build/test-results/test/TEST-*.xml'
+
+      - name: Prepare Gradle artifacts
+        run: |
+          mkdir -p ./gradle-artifacts/jars
+          mkdir -p ./gradle-artifacts/junit
+
+          mv ./fabric/build/libs/mc-screenshot-mcp-${{ env.COMMIT_SHORT_SHA }}.jar ./gradle-artifacts/jars/${{ env.PROJECT_NAME }}-fabric-${{ env.COMMIT_SHORT_SHA }}.jar
+          mv ./velocity/build/libs/velocity-${{ env.COMMIT_SHORT_SHA }}.jar ./gradle-artifacts/jars/${{ env.PROJECT_NAME }}-velocity-${{ env.COMMIT_SHORT_SHA }}.jar
+
+          mkdir -p ./gradle-artifacts/junit/fabric ./gradle-artifacts/junit/velocity
+          cp -r ./fabric/build/reports/tests/test/* ./gradle-artifacts/junit/fabric/ || echo "No fabric JUnit reports found"
+          cp -r ./velocity/build/reports/tests/test/* ./gradle-artifacts/junit/velocity/ || echo "No velocity JUnit reports found"
+
+      # GitHub Attestations で署名
+      - name: Attest JAR artifacts
+        id: attest
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: './gradle-artifacts/jars/*.jar'
+
+      - name: Upload Gradle artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gradle-artifacts
+          path: ./gradle-artifacts
+          retention-days: 1
+
+  # Docs ビルドジョブ（gradle と並列実行、Fumadocs 静的エクスポート）
+  build-docs:
+    needs: setup
+    runs-on: ubuntu-latest
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '26'
+
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        name: Install pnpm
+        with:
+          version: 10
+          run_install: false
+
+      # pnpm キャッシュの設定
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        name: Setup pnpm cache
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install docs dependencies
+        working-directory: docs
+        run: pnpm install
+
+      - name: Build Fumadocs
+        working-directory: docs
+        env:
+          # プレビュー配信パス（S3 のサブパス）に合わせて basePath を設定する。
+          BASE_PATH: /${{ env.PROJECT_PATH }}/${{ env.COMMIT_SHORT_SHA }}/docs
+        run: pnpm run build
+
+      - name: Upload docs artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: docs-artifacts
+          path: ./docs/out
+          retention-days: 1
+
+  # S3 アップロードジョブ（JAR・レポート・Docs）
+  upload-s3:
+    needs: [setup, build-gradle, build-docs]
+    runs-on: ubuntu-latest
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: ./artifacts
+
+      - name: Prepare upload directory
+        run: |
+          mkdir -p ./upload
+          cp -r ./artifacts/gradle-artifacts/jars ./upload/ || echo "No JAR artifacts"
+          cp -r ./artifacts/gradle-artifacts/junit ./upload/ || echo "No JUnit reports"
+          mkdir -p ./upload/docs
+          mv ./artifacts/docs-artifacts/* ./upload/docs/ || echo "No docs artifacts"
+
+      # rclone の最新リリースを入れる (apt の 1.60 は R2 への転送で NotImplemented が多発する)。
+      # 取得したバイナリは actions のキャッシュに保存され、アクション自体の更新は Dependabot が行う
+      - uses: AnimMouse/setup-rclone@26ef2133e09fd383329a1d4c1fbe6a71db1976c9 # v1.12.0
+
+      # aws s3 cp はファイルごとの処理が遅く、--only-show-errors では進捗も出ないため rclone で送る。
+      # rclone は単一プロセスで接続を再利用しながら高い並列数で転送し、5 秒ごとに進捗をログに出す
+      - name: Upload to S3
+        env:
+          RCLONE_CONFIG_S3_TYPE: s3
+          RCLONE_CONFIG_S3_PROVIDER: Cloudflare
+          RCLONE_CONFIG_S3_ACCESS_KEY_ID: ${{ env.AWS_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          RCLONE_CONFIG_S3_REGION: ${{ env.AWS_REGION }}
+          RCLONE_CONFIG_S3_ENDPOINT: ${{ env.S3_ENDPOINT }}
+          RCLONE_CONFIG_S3_NO_CHECK_BUCKET: "true"
+        run: |
+          # secret が空のまま進むと、誤ったキーにアップロードしたり PR コメントの URL が壊れたりするため止める
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET S3_PUBLIC_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty (check the MORINOPARTY_CI_* organization secrets)"
+              exit 1
+            fi
+          done
+
+          # xargs から起動する sh でも参照できるよう export する
+          export PREFIX="${PROJECT_PATH}/${COMMIT_SHORT_SHA}"
+
+          # JAR・レポート・Docs をまとめて 1 プロセスで送る
+          rclone copy ./upload "s3:${S3_UPLOAD_BUCKET}/${PREFIX}" \
+            --transfers=32 --checkers=32 --stats=5s --stats-one-line -v
+
+          # 公開ドメインはディレクトリの URL から index.html を自動で解決しない。
+          # docs のリンクは末尾スラッシュ (trailingSlash: true) なので、各 index.html を
+          # 末尾スラッシュのキーとしても置き、リンク先や直接開いた URL が 404 にならないようにする
+          find ./upload/docs -name index.html -print0 \
+            | xargs -0 -P 16 -I {} sh -c '
+                relative="${1#./upload/docs/}"
+                aws s3api put-object \
+                  --bucket "$S3_UPLOAD_BUCKET" \
+                  --key "$PREFIX/docs/${relative%index.html}" \
+                  --body "$1" \
+                  --content-type "text/html; charset=utf-8" \
+                  --endpoint-url "$S3_ENDPOINT" > /dev/null
+              ' _ {}
+
+          echo "S3 upload completed"
+
+  # コメント作成ジョブ
+  comment:
+    needs: [setup, build-gradle, upload-s3]
+    runs-on: ubuntu-latest
+    if: ${{ github.event.action == 'opened' || github.event.action == 'synchronize' }}
+    env:
+      COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Get limit time
+        id: limit-time
+        run: |
+          limit_time=$(date -d "7 days" +%Y-%m-%d)
+          echo "LIMIT_TIME=$limit_time" >> $GITHUB_ENV
+
+      - name: Create comment file
+        env:
+          JAR_BASE_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_PATH }}/${{ env.COMMIT_SHORT_SHA }}/jars"
+          JUNIT_REPORT_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_PATH }}/${{ env.COMMIT_SHORT_SHA }}/junit"
+          DOCS_PREVIEW_URL: "${{ env.S3_PUBLIC_URL }}/${{ env.PROJECT_PATH }}/${{ env.COMMIT_SHORT_SHA }}/docs/index.html"
+          ATTESTATION_URL: "${{ needs.build-gradle.outputs.attestation_url }}"
+          LIMIT_TIME: ${{ env.LIMIT_TIME }}
+        run: |
+          cat << EOF > comment.md
+          ## 🚀 Preview of ${{ github.event.repository.name }}
+
+          ### 📦 Preview JARs
+          Available for 7 days (until $LIMIT_TIME)
+          | Artifact | Download |
+          |----------|----------|
+          | Fabric mod | [${{ env.PROJECT_NAME }}-fabric-${{ env.COMMIT_SHORT_SHA }}.jar]($JAR_BASE_URL/${{ env.PROJECT_NAME }}-fabric-${{ env.COMMIT_SHORT_SHA }}.jar) |
+          | Velocity plugin | [${{ env.PROJECT_NAME }}-velocity-${{ env.COMMIT_SHORT_SHA }}.jar]($JAR_BASE_URL/${{ env.PROJECT_NAME }}-velocity-${{ env.COMMIT_SHORT_SHA }}.jar) |
+
+          > 📜 **Attestation** (SLSA provenance): [Verify on GitHub]($ATTESTATION_URL) or run \`gh attestation verify <jar-file> --owner morinoparty\`
+
+          ### 📖 Documentation & Reports
+          Available for 7 days (until $LIMIT_TIME)
+          | Resource | Link |
+          |----------|------|
+          | 📖 Documentation | [Preview]($DOCS_PREVIEW_URL) |
+          | 🧪 JUnit Report (Fabric) | [Report]($JUNIT_REPORT_URL/fabric/index.html) |
+          | 🧪 JUnit Report (Velocity) | [Report]($JUNIT_REPORT_URL/velocity/index.html) |
+
+          ### 🧪 Test Summary
+          | Tests | Passed | Skipped | Failed |
+          |-------|--------|---------|--------|
+          | ${{ needs.build-gradle.outputs.test_total }} | ${{ needs.build-gradle.outputs.test_passed }} ✅ | ${{ needs.build-gradle.outputs.test_skipped }} ⏭️ | ${{ needs.build-gradle.outputs.test_failed }} ❌ |
+          EOF
+
+      - name: Create PR comment
+        run: gh pr comment ${{ github.event.number }} --body-file comment.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
