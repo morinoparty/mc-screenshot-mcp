@@ -23,6 +23,13 @@ description: ボットに付ける権限と、付けてはいけない権限
 /lp user ScreenshotBot permission set vanish.silentquit true
 ```
 
+vanish を EssentialsX で行っているサーバーでは、`vanish.*` の代わりに次を付けます。
+
+| 権限 | 用途 |
+|------|------|
+| `essentials.silentjoin.vanish` | 参加時に vanish する |
+| `essentials.silentjoin` / `essentials.silentquit` | Essentials の入退室メッセージを出さない |
+
 `vanish.see` は付けないでください。付けると vanish 中のほかのプレイヤーがスクリーンショットに写ります。
 
 ## Velocity

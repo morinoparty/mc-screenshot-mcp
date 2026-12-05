@@ -1,6 +1,0 @@
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set minecraft.command.teleport true
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set minecraft.command.gamemode true
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set vanish.silentjoin true
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set vanish.silentquit true
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set noticeconnect.hide.join true
-lpv user abfab2cd-82f7-3d59-9cb9-91430dad1769 permission set noticeconnect.hide.left true

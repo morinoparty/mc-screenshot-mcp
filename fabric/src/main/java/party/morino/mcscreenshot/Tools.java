@@ -49,7 +49,7 @@ final class Tools {
              "dimension": {"type": "string", "description": "e.g. minecraft:the_nether; uses /execute in"},
              "settle_ms": {"type": "integer", "description": "extra wait after chunks render, for auto exposure and TAA. Default 3000"},
              "timeout_ms": {"type": "integer", "description": "max wait for chunks to render. Default 20000"},
-             "max_width": {"type": "integer", "description": "width of the returned image. Default 1280"}
+             "max_width": {"type": "integer", "description": "width of the returned image. Default 1920"}
            }}},
           {"name": "set_shader",
            "description": "Switch the Iris shader pack and/or its options, then reload shaders. With preset, the pack's options are replaced by the preset file and then 'options' is applied on top. Without preset, 'options' is merged into the current options. pack='off' disables shaders.",
@@ -121,7 +121,8 @@ final class Tools {
         String note = Session.ensure(a.has("server") ? a.get("server").getAsString() : null);
         if (a.has("x") || a.has("y") || a.has("z")) {
             if (!(a.has("x") && a.has("y") && a.has("z"))) throw new IllegalArgumentException("x, y and z go together");
-            String tp = String.format(Locale.ROOT, "tp @s %s %s %s %s %s",
+            // namespaced so plugins that override /tp (EssentialsX) and their permissions are bypassed
+            String tp = String.format(Locale.ROOT, "minecraft:tp @s %s %s %s %s %s",
                 a.get("x").getAsDouble(), a.get("y").getAsDouble(), a.get("z").getAsDouble(),
                 a.has("yaw") ? a.get("yaw").getAsDouble() : 0.0, a.has("pitch") ? a.get("pitch").getAsDouble() : 0.0);
             if (a.has("dimension")) tp = "execute in " + a.get("dimension").getAsString() + " run " + tp;
@@ -157,7 +158,7 @@ final class Tools {
         saved.get(60, TimeUnit.SECONDS);
 
         BufferedImage full = ImageIO.read(file.toFile());
-        int width = Math.min(full.getWidth(), a.has("max_width") ? a.get("max_width").getAsInt() : 1280);
+        int width = Math.min(full.getWidth(), a.has("max_width") ? a.get("max_width").getAsInt() : 1920);
         int height = full.getHeight() * width / full.getWidth();
         BufferedImage small = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         small.getGraphics().drawImage(full.getScaledInstance(width, height, Image.SCALE_SMOOTH), 0, 0, null);

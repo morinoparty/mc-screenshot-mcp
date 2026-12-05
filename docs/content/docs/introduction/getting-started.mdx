@@ -77,4 +77,5 @@ claude mcp add --transport http mc-screenshot https://<ホスト>/mcp --header "
 ## サーバーへの参加
 
 ボットは起動時にはサーバーに入りません。`screenshot` か `run_command` が呼ばれたときに参加し、`/gamemode spectator` に切り替えます (空中で落下せず、ボット自身の影も写らないようにするため)。
+サーバーのリソースパックは確認なしで受け入れます (プレイヤーと同じ見た目で撮るため)。
 最後の呼び出しから `MCSS_IDLE_SECONDS` 秒たつと退出します。切断されても、次の呼び出しで入り直します。
