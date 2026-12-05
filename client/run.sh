@@ -3,7 +3,9 @@
 #   client/run.sh <host> [port]      (or set MCSS_SERVER_HOST / MCSS_SERVER_PORT)
 # Env: MCSS_INSTANCE (default ./instance), MCSS_USERNAME (ScreenshotBot), MCSS_MCP_PORT (25580),
 #      MCSS_WIDTH/MCSS_HEIGHT (1920x1080), MCSS_HEADLESS (auto: 1 when there is no display),
-#      MCSS_MCP_BIND (127.0.0.1) and MCSS_MCP_TOKEN (required when MCSS_MCP_BIND is not loopback).
+#      MCSS_MCP_BIND (127.0.0.1) and MCSS_MCP_TOKEN (required when MCSS_MCP_BIND is not loopback),
+#      MCSS_IDLE_SECONDS (300: leave the server after this long without tool calls; 0 = stay).
+# The bot joins the server on the first tool call, not at start.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
@@ -44,8 +46,7 @@ ln -sfn "$here/presets" "$inst/mcp-presets"
 # 4. launch
 launch=(uvx portablemc@5.0.6 --main-dir "$inst" start fabric:26.3:0.20.1
   -u "${MCSS_USERNAME:-ScreenshotBot}" --resolution "${width}x${height}"
-  --join-server "$host" --join-server-port "$port"
-  "--jvm-arg=-Xmx4G,-Dmcscreenshot.port=${MCSS_MCP_PORT:-25580}")
+  "--jvm-arg=-Xmx4G,-Dmcscreenshot.port=${MCSS_MCP_PORT:-25580},-Dmcscreenshot.server=$host:$port,-Dmcscreenshot.idleSeconds=${MCSS_IDLE_SECONDS:-300}")
 headless="${MCSS_HEADLESS:-$([[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && echo 1 || echo 0)}"
 if [[ "$headless" == 1 ]]; then
   # cage needs a runtime dir; containers usually have none

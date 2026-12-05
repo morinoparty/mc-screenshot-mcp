@@ -40,8 +40,9 @@ final class Tools {
     private static final String TOOLS = """
         [
           {"name": "screenshot",
-           "description": "Take a screenshot with the current shader settings. If x/y/z are given, teleports the bot first (/tp, needs permission on the server) and waits for chunks to render. Put the bot in spectator mode first (run_command 'gamemode spectator'), or it falls and its shadow shows. Returns a downscaled JPEG and the path of the full-resolution PNG on the client host.",
+           "description": "Take a screenshot with the current shader settings. The bot joins the server on demand (in spectator mode) and leaves after a few idle minutes. If server is given, moves there with the proxy's /server first. If x/y/z are given, teleports the bot (/tp) and waits for chunks to render. Returns a downscaled JPEG and the path of the full-resolution PNG on the client host.",
            "inputSchema": {"type": "object", "properties": {
+             "server": {"type": "string", "description": "backend server name for the proxy's /server, e.g. main"},
              "x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"},
              "yaw": {"type": "number", "description": "degrees, 0 = south, 90 = west"},
              "pitch": {"type": "number", "description": "degrees, -90 = up, 90 = down"},
@@ -66,7 +67,7 @@ final class Tools {
              "filter": {"type": "string", "description": "case-insensitive substring of the option name"}
            }}},
           {"name": "run_command",
-           "description": "Send a command as the bot player (e.g. 'time set noon'). The server's reply is not returned.",
+           "description": "Send a command as the bot player (e.g. 'time set noon'), joining the server first if needed. The server's reply is not returned.",
            "inputSchema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}}
         ]
         """;
@@ -106,16 +107,18 @@ final class Tools {
     }
 
     private static String runCommand(String command) throws Exception {
+        String note = Session.ensure(null);
         String cmd = command.startsWith("/") ? command.substring(1) : command;
         onMain(() -> {
             if (MC.player == null) throw new IllegalStateException("not connected to a world");
             MC.player.connection.sendCommand(cmd);
             return null;
         });
-        return "sent: /" + cmd;
+        return note + "sent: /" + cmd;
     }
 
     private static JsonObject screenshot(JsonObject a) throws Exception {
+        String note = Session.ensure(a.has("server") ? a.get("server").getAsString() : null);
         if (a.has("x") || a.has("y") || a.has("z")) {
             if (!(a.has("x") && a.has("y") && a.has("z"))) throw new IllegalArgumentException("x, y and z go together");
             String tp = String.format(Locale.ROOT, "tp @s %s %s %s %s %s",
@@ -161,7 +164,7 @@ final class Tools {
         ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
         ImageIO.write(small, "jpg", jpeg);
 
-        JsonObject result = text("full resolution (" + full.getWidth() + "x" + full.getHeight() + "): " + file
+        JsonObject result = text(note + "full resolution (" + full.getWidth() + "x" + full.getHeight() + "): " + file
             + "\nshader: " + currentShader() + (rendered ? "" : "\nwarning: chunks were still loading at timeout"));
         JsonObject image = new JsonObject();
         image.addProperty("type", "image");

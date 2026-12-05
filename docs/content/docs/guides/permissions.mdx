@@ -12,7 +12,7 @@ description: ボットに付ける権限と、付けてはいけない権限
 | 権限 | 用途 |
 |------|------|
 | `minecraft.command.teleport` | `screenshot` の `/tp` |
-| `minecraft.command.gamemode` | spectator への切り替え (落下とボット自身の影を防ぐ) |
+| `minecraft.command.gamemode` | 参加・移動のたびに spectator へ切り替える (落下とボット自身の影を防ぐ) |
 | `vanish.silentjoin` | 参加時に vanish し、参加メッセージを出さない (VanishNoPacket。`vanish.joinvanished` と `vanish.joinwithoutannounce` を含む) |
 | `vanish.silentquit` | 退出メッセージを出さない (VanishNoPacket) |
 
@@ -24,6 +24,11 @@ description: ボットに付ける権限と、付けてはいけない権限
 ```
 
 `vanish.see` は付けないでください。付けると vanish 中のほかのプレイヤーがスクリーンショットに写ります。
+
+## Velocity
+
+`screenshot` の `server` 引数は Velocity の `/server` を使います。`velocity.command.server` は明示的に `false` にしていなければ使えるので、普段は何もしなくて構いません。
+バックエンドごとに Paper の権限 (上記) が必要です。
 
 ## NoticeConnect
 
