@@ -1,0 +1,4 @@
+# Faster renders on weak GPUs (Complementary option names).
+SHADOW_QUALITY=1
+SSAO_QUALI_DEFINE=0
+LIGHTSHAFT_QUALI_DEFINE=1

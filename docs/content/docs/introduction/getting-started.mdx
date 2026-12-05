@@ -1,0 +1,74 @@
+---
+title: Getting Started
+description: ビルドしてクライアントを起動し、MCP クライアントから撮影するまでの手順
+---
+
+# はじめに
+
+## 必要環境
+
+クライアントを動かすホストに次が必要です。
+
+| ツール | 用途 |
+|--------|------|
+| Java 25 | Gradle ビルド |
+| `uv` (`uvx`) | portablemc 5.0.6 の実行 |
+| `curl` / `jq` / `sha512sum` | Modrinth からの取得と検証 |
+| `gamescope` | GPU を使うヘッドレス表示 (Vulkan が必要) |
+| GPU と Mesa / ドライバー | シェーダーの描画。Xvfb (llvmpipe) では実用になりません |
+
+## ビルド
+
+```bash
+./gradlew build
+```
+
+- Fabric mod: `fabric/build/libs/mc-screenshot-mcp-<version>.jar`
+- Velocity プラグイン: `velocity/build/libs/velocity-<version>.jar`
+
+## サーバー側の準備
+
+[Velocity のオフラインバイパス](/docs/guides/velocity-bypass) を設定し、Paper でボットに `/tp` と `/gamemode` の権限を付けます。
+
+## クライアントの起動
+
+```bash
+client/run.sh <velocity のホスト> [ポート]
+```
+
+`run.sh` は次の処理を行います。
+
+1. `client/modrinth.txt` の mod とシェーダーパックを Modrinth から取得し、sha512 を検証します。`mods/` は毎回作り直します。
+2. ビルド済みの Fabric mod を `mods/` にコピーします。
+3. `client/presets/` を `instance/mcp-presets` にリンクし、初回だけ `options.txt` と `config/iris.properties` を置きます。
+4. `DISPLAY` も `WAYLAND_DISPLAY` もなければ gamescope のヘッドレスバックエンドで起動します。
+
+| 環境変数 | 既定値 | 説明 |
+|----------|--------|------|
+| `MCSS_INSTANCE` | `./instance` | ゲームディレクトリ |
+| `MCSS_USERNAME` | `ScreenshotBot` | ボットのユーザー名 |
+| `MCSS_MCP_PORT` | `25580` | MCP のポート (`127.0.0.1` のみで待ち受け) |
+| `MCSS_WIDTH` / `MCSS_HEIGHT` | `1920` / `1080` | 撮影解像度 |
+| `MCSS_HEADLESS` | 自動 | `1` でヘッドレスを強制、`0` で通常のウィンドウ |
+
+ログに `OpenGL Renderer:` の行が出るので、`llvmpipe` ではなく実際の GPU 名になっていることを確認してください。
+
+## MCP クライアントの設定
+
+MCP サーバーは `127.0.0.1` でしか待ち受けません。別のマシンから使う場合は SSH トンネルを張ります。
+
+```bash
+ssh -N -L 25580:127.0.0.1:25580 <クライアントのホスト>
+```
+
+Claude Code の場合は次のように登録します。
+
+```bash
+claude mcp add --transport http mc-screenshot http://127.0.0.1:25580/mcp
+```
+
+最初に一度、ボットを spectator にしておきます。spectator でないと空中に tp したときに落下し、ボット自身の影も写ります。
+
+```text
+run_command { "command": "gamemode spectator" }
+```

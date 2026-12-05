@@ -1,0 +1,45 @@
+---
+title: MCP ツール
+description: Fabric mod が提供する MCP ツールの一覧
+---
+
+# MCP ツール
+
+エンドポイントは `http://127.0.0.1:<MCSS_MCP_PORT>/mcp` です (Streamable HTTP、JSON 応答のみ)。
+`Origin` ヘッダー付きのリクエストはブラウザからとみなして拒否します。ツール呼び出しは 1 件ずつ順に処理します。
+
+## screenshot
+
+指定した位置へ `/tp` してから撮影します。チャンクの描画完了を待ち、さらに `settle_ms` だけ待ちます (自動露出や TAA の収束のため)。HUD は非表示にします。
+
+| 引数 | 既定値 | 説明 |
+|------|--------|------|
+| `x` `y` `z` | なし | 3 つそろえて指定する。省略すると今の位置で撮る |
+| `yaw` `pitch` | `0` | 度。yaw 0 = 南、pitch -90 = 真上 |
+| `dimension` | なし | `minecraft:the_nether` など。`/execute in` を使う |
+| `settle_ms` | `3000` | 描画完了後の待ち時間 |
+| `timeout_ms` | `20000` | チャンクの描画を待つ上限 |
+| `max_width` | `1280` | 返す JPEG の幅 |
+
+縮小した JPEG と、クライアントのホストに保存したフル解像度 PNG のパスを返します。
+
+## set_shader
+
+| 引数 | 説明 |
+|------|------|
+| `pack` | シェーダーパック名、または `off` |
+| `preset` | `client/presets/` のプリセット名 |
+| `options` | オプションの上書き (`{"SHADOW_QUALITY": "3"}`) |
+
+## list_shaders
+
+インストール済みのパック、プリセット、有効なパックを返します。
+
+## list_shader_options
+
+有効なパックのオプションを、現在値・既定値・選べる値とともに返します。`filter` で名前を部分一致で絞り込めます。
+
+## run_command
+
+ボットとしてコマンドを送ります (`time set noon` など)。サーバーからの応答は返しません。
+`/time` や `/weather` はサーバー全体に効くので注意してください。

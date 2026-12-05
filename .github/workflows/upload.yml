@@ -1,0 +1,58 @@
+name: upload_release
+
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      # タグ（例: v1.2.0）から先頭の v を除いた値をバージョンとして使う
+      - name: Set version env
+        run: |
+          before="${{ github.event.release.tag_name }}"
+          after="${before//v/}"
+          echo "VERSION=$after" >> $GITHUB_ENV
+
+      # gradle.properties の VersionPlaceholder を置き換え、fabric.mod.json と velocity-plugin.json に反映する
+      - name: Set version
+        run: sed -i "s/VersionPlaceholder/${{ env.VERSION }}/" ./gradle.properties
+
+      - name: Build with Gradle
+        run: ./gradlew build -x test
+
+      - name: Rename artifacts
+        run: |
+          mkdir -p ./release
+          mv ./fabric/build/libs/mc-screenshot-mcp-${{ env.VERSION }}.jar ./release/mc-screenshot-mcp-fabric-${{ env.VERSION }}.jar
+          mv ./velocity/build/libs/velocity-${{ env.VERSION }}.jar ./release/mc-screenshot-mcp-velocity-${{ env.VERSION }}.jar
+
+      - name: Attest JAR artifacts
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: './release/*.jar'
+
+      - name: Upload to GitHub Release
+        run: |
+          gh release upload ${{ github.event.release.tag_name }} ./release/*.jar --clobber

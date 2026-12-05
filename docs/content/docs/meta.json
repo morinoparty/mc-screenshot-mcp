@@ -1,0 +1,11 @@
+{
+    "pages": [
+        "---[Rocket]はじめに---",
+        "index",
+        "...introduction",
+        "---[Book]ガイド---",
+        "...guides",
+        "---[Hammer]リファレンス---",
+        "...reference"
+    ]
+}

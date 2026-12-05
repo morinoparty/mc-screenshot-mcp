@@ -1,0 +1,8 @@
+preferredGraphicsBackend:"opengl"
+pauseOnLostFocus:false
+skipMultiplayerWarning:true
+joinedFirstServer:true
+onboardAccessibility:false
+tutorialStep:none
+renderDistance:12
+soundCategory_master:0.0

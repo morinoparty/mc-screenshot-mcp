@@ -1,0 +1,45 @@
+---
+title: シェーダーと mod の差し替え
+description: シェーダーパック・設定プリセット・mod の入れ替え方
+---
+
+# シェーダーと mod の差し替え
+
+## mod とシェーダーパック
+
+`client/modrinth.txt` に、置き場所と Modrinth のバージョン ID を 1 行ずつ書きます。
+
+```text
+mods        vTN4NRGW   # Iris 1.11.7+26.3
+shaderpacks fokAwHpM   # Complementary Reimagined r5.10.1
+```
+
+バージョン ID は `https://api.modrinth.com/v2/project/<slug>/version?game_versions=["26.3"]` で調べられます。
+Sodium は Iris が依存しているバージョンに合わせ、Euphoria Patcher は Complementary のバージョンに合わせます。
+
+Euphoria Patcher はゲームの起動時に `ComplementaryReimagined_r5.10.1 + EuphoriaPatches_1.11.3` のようなパッチ済みパックを `shaderpacks/` に作ります。
+`list_shaders` で名前を確認し、`set_shader` の `pack` に指定してください。
+
+## 設定プリセット
+
+`client/presets/<名前>.txt` が `set_shader` の `preset` になります。中身は Iris がパックごとに保存する設定ファイル (`shaderpacks/<パック名>.txt`) と同じ形式です。
+Iris の設定画面からエクスポートしたファイルをそのまま置くこともできます。
+
+```properties
+SHADOW_QUALITY=4
+SSAO_QUALI_DEFINE=3
+LIGHTSHAFT_QUALI_DEFINE=3
+```
+
+| 指定 | 結果 |
+|------|------|
+| `preset` のみ | パックの設定をプリセットで置き換える |
+| `preset` と `options` | プリセットに `options` を重ねる |
+| `options` のみ | 今の設定に `options` を重ねる |
+| `pack: "off"` | シェーダーを無効にする |
+
+指定できるオプション名と値は `list_shader_options` で確認できます。
+
+## 描画 API
+
+Minecraft 26.x は Vulkan 描画にも対応していますが、Iris は OpenGL で動きます。`client/options.txt` で `preferredGraphicsBackend:"opengl"` を指定しています。
