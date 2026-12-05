@@ -84,10 +84,10 @@ final class Session {
         return note;
     }
 
-    /** No falling and no own shadow in the shot. Needs minecraft.command.gamemode on each backend. */
+    /** No falling and no own shadow in the shot. Needs minecraft.command.gamemode on each backend; namespaced to skip EssentialsX. */
     private static void spectate() throws Exception {
         call(() -> {
-            MC.player.connection.sendCommand("gamemode spectator");
+            MC.player.connection.sendCommand("minecraft:gamemode spectator");
             return true;
         });
     }
