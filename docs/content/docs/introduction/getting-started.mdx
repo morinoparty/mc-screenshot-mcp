@@ -53,6 +53,7 @@ client/run.sh <velocity のホスト> [ポート]
 | `MCSS_MCP_TOKEN` | なし | 設定すると `Authorization: Bearer <token>` を必須にする |
 | `MCSS_WIDTH` / `MCSS_HEIGHT` | `1920` / `1080` | 撮影解像度 |
 | `MCSS_HEADLESS` | 自動 | `1` でヘッドレスを強制、`0` で通常のウィンドウ |
+| `MCSS_IDLE_SECONDS` | `300` | 最後のツール呼び出しからこの秒数でサーバーを抜ける。`0` で抜けない |
 
 ログに `OpenGL Renderer:` の行が出るので、`llvmpipe` ではなく実際の GPU 名になっていることを確認してください。
 
@@ -73,8 +74,7 @@ claude mcp add --transport http mc-screenshot http://127.0.0.1:25580/mcp
 claude mcp add --transport http mc-screenshot https://<ホスト>/mcp --header "Authorization: Bearer <token>"
 ```
 
-最初に一度、ボットを spectator にしておきます。spectator でないと空中に tp したときに落下し、ボット自身の影も写ります。
+## サーバーへの参加
 
-```text
-run_command { "command": "gamemode spectator" }
-```
+ボットは起動時にはサーバーに入りません。`screenshot` か `run_command` が呼ばれたときに参加し、`/gamemode spectator` に切り替えます (空中で落下せず、ボット自身の影も写らないようにするため)。
+最後の呼び出しから `MCSS_IDLE_SECONDS` 秒たつと退出します。切断されても、次の呼び出しで入り直します。

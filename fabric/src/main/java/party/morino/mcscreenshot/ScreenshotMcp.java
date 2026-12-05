@@ -128,6 +128,7 @@ public final class ScreenshotMcp implements ClientModInitializer {
     private static JsonObject callTool(JsonObject params) {
         String name = params.get("name").getAsString();
         JsonObject args = params.has("arguments") ? params.getAsJsonObject("arguments") : new JsonObject();
+        Session.begin();
         try {
             return Tools.call(name, args);
         } catch (Exception e) {
@@ -135,6 +136,8 @@ public final class ScreenshotMcp implements ClientModInitializer {
             JsonObject result = Tools.text(e.getClass().getSimpleName() + ": " + e.getMessage());
             result.addProperty("isError", true);
             return result;
+        } finally {
+            Session.end();
         }
     }
 
