@@ -1,0 +1,51 @@
+---
+title: ボットの権限
+description: ボットに付ける権限と、付けてはいけない権限
+---
+
+# ボットの権限
+
+ボットには撮影に必要な権限だけを付けます。LuckPerms の例で示します。Paper では `/lp`、Velocity では `/lpv` を使います。
+
+## Paper
+
+| 権限 | 用途 |
+|------|------|
+| `minecraft.command.teleport` | `screenshot` の `/tp` |
+| `minecraft.command.gamemode` | spectator への切り替え (落下とボット自身の影を防ぐ) |
+| `vanish.silentjoin` | 参加時に vanish し、参加メッセージを出さない (VanishNoPacket。`vanish.joinvanished` と `vanish.joinwithoutannounce` を含む) |
+| `vanish.silentquit` | 退出メッセージを出さない (VanishNoPacket) |
+
+```text
+/lp user ScreenshotBot permission set minecraft.command.teleport true
+/lp user ScreenshotBot permission set minecraft.command.gamemode true
+/lp user ScreenshotBot permission set vanish.silentjoin true
+/lp user ScreenshotBot permission set vanish.silentquit true
+```
+
+`vanish.see` は付けないでください。付けると vanish 中のほかのプレイヤーがスクリーンショットに写ります。
+
+## NoticeConnect
+
+NoticeConnect を入れているサーバー (Velocity なら `/lpv`、Paper なら `/lp`) で、入退室のメッセージを止めます。
+
+| 権限 | 用途 |
+|------|------|
+| `noticeconnect.hide.join` | 参加メッセージを出さない |
+| `noticeconnect.hide.left` | 退出メッセージを出さない |
+
+```text
+/lpv user ScreenshotBot permission set noticeconnect.hide.join true
+/lpv user ScreenshotBot permission set noticeconnect.hide.left true
+```
+
+この権限で止まるのはゲーム内のメッセージだけです。次のものは止まりません。
+
+- 初参加のメッセージ
+- Discord への Webhook 通知
+- データベースへの参加記録と mc-api への登録
+
+## `/time` と `/weather`
+
+`run_command` で時刻や天気を変えたい場合は `minecraft.command.time` / `minecraft.command.weather` を付けます。
+どちらもワールド全体に効くので、ほかのプレイヤーがいるサーバーでは付けないことを勧めます。

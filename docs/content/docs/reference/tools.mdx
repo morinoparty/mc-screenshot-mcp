@@ -6,7 +6,8 @@ description: Fabric mod が提供する MCP ツールの一覧
 # MCP ツール
 
 エンドポイントは `http://127.0.0.1:<MCSS_MCP_PORT>/mcp` です (Streamable HTTP、JSON 応答のみ)。
-`Origin` ヘッダー付きのリクエストはブラウザからとみなして拒否します。ツール呼び出しは 1 件ずつ順に処理します。
+`Origin` ヘッダー付きのリクエストはブラウザからとみなして拒否します。`MCSS_MCP_TOKEN` を設定すると、`Authorization: Bearer <token>` のないリクエストを `401` で拒否します。
+ツール呼び出しは 1 件ずつ順に処理します。
 
 ## screenshot
 
