@@ -1,0 +1,35 @@
+---
+title: Introduction
+description: mc-screenshot-mcp のドキュメント
+---
+
+# mc-screenshot-mcp
+
+Fabric + Iris + Complementary Reimagined (Euphoria Patches) で描いた Minecraft のスクリーンショットを、MCP 経由で撮るためのツールです。
+稼働中の Velocity ネットワークにボットとして入り、指定した座標へ `/tp` して撮影します。
+
+## 構成
+
+| モジュール | 置き場所 | 役割 |
+|-----------|----------|------|
+| `fabric` | クライアントの `mods/` | `127.0.0.1` で MCP サーバー (Streamable HTTP) を開き、tp・シェーダー切り替え・撮影を行う |
+| `velocity` | Velocity の `plugins/` | 指定したユーザー名と IP の **両方** が一致した接続だけをオフラインモードで通す |
+| `client/` | クライアントのホスト | Modrinth から mod とシェーダーを取得し、portablemc で起動する |
+
+```mermaid
+flowchart LR
+  Claude["MCP クライアント (Claude Code)"] -- "SSH トンネル" --> Mod["Fabric mod<br/>127.0.0.1:25580/mcp"]
+  Mod --> Game["Minecraft 26.3<br/>Iris + Complementary"]
+  Game -- "offline login" --> Velocity["Velocity<br/>screenshot-bypass"]
+  Velocity -- "modern forwarding" --> Paper
+```
+
+## 動作確認済みの組み合わせ
+
+| 項目 | バージョン |
+|------|-----------|
+| Minecraft / Fabric Loader | 26.3 / 0.20.1 |
+| Fabric API | 0.169.0+26.3 |
+| Sodium / Iris | 0.9.2 / 1.11.7 |
+| Complementary Reimagined / Euphoria Patcher | r5.10.1 / 1.11.3 |
+| Velocity / Paper | 4.2.1 / 26.3 |

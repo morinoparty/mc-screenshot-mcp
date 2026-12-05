@@ -1,0 +1,42 @@
+---
+title: Velocity のオフラインバイパス
+description: online-mode の Velocity に、ボットだけをオフラインで入れる
+---
+
+# Velocity のオフラインバイパス
+
+`screenshot-bypass` は Velocity の `PreLoginEvent` で `forceOfflineMode()` を返し、Mojang の認証を省きます。
+対象はユーザー名と接続元 IP の **両方** が設定と一致した接続だけです。ほかのプレイヤーは通常どおり online-mode で認証されます。
+
+## 導入
+
+1. `velocity/build/libs/velocity-<version>.jar` を Velocity の `plugins/` に置き、Velocity を起動します。
+2. 生成された `plugins/screenshot-bypass/config.properties` を編集し、Velocity を再起動します。
+
+```properties
+# カンマ区切り。両方が一致したときだけオフラインで通す
+usernames=ScreenshotBot
+addresses=203.0.113.10
+```
+
+- `addresses` には IP アドレスをそのまま書きます。ホスト名は DNS を信用することになるため受け付けません。
+- 設定が空のときは誰もバイパスされません。
+- Velocity の前段に TCP プロキシ (HAProxy など) がある場合、`haproxy-protocol` を有効にしないと接続元 IP がプロキシの IP になります。
+
+## Paper 側の設定
+
+modern forwarding で Paper につないでいれば、Paper 側にプラグインは要りません。ボットのオフライン UUID がそのまま転送されます。
+
+ボットには撮影に使うコマンドの権限を付けます。LuckPerms の例を示します。
+
+```text
+/lp user ScreenshotBot permission set minecraft.command.teleport true
+/lp user ScreenshotBot permission set minecraft.command.gamemode true
+```
+
+ホワイトリストを使っている場合はボットを追加します。オフライン UUID は `UUID.nameUUIDFromBytes("OfflinePlayer:<名前>")` で決まります。
+
+## 注意
+
+- ボットと同じグローバル IP (同じ NAT の内側) から接続できる人は、ボットの名前でログインできます。ボットに付ける権限は撮影に必要なものだけにしてください。
+- オフラインのクライアントはチャット署名の鍵を持ちません。Paper の `enforce-secure-profile` などでチャットが拒否されても、コマンドは送れます。
