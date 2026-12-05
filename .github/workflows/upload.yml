@@ -12,9 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -25,34 +22,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - name: Change wrapper permissions
-        run: chmod +x ./gradlew
+      # タグ (例: v1.2.0) から先頭の v を除いた値をバージョンにする。-P は gradle.properties の VersionPlaceholder より優先される
+      - name: Build
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: ./gradlew build -x test -Pversion="${TAG#v}"
 
-      # タグ（例: v1.2.0）から先頭の v を除いた値をバージョンとして使う
-      - name: Set version env
-        run: |
-          before="${{ github.event.release.tag_name }}"
-          after="${before//v/}"
-          echo "VERSION=$after" >> $GITHUB_ENV
-
-      # gradle.properties の VersionPlaceholder を置き換え、fabric.mod.json と velocity-plugin.json に反映する
-      - name: Set version
-        run: sed -i "s/VersionPlaceholder/${{ env.VERSION }}/" ./gradle.properties
-
-      - name: Build with Gradle
-        run: ./gradlew build -x test
-
-      - name: Rename artifacts
-        run: |
-          mkdir -p ./release
-          mv ./fabric/build/libs/mc-screenshot-mcp-${{ env.VERSION }}.jar ./release/mc-screenshot-mcp-fabric-${{ env.VERSION }}.jar
-          mv ./velocity/build/libs/velocity-${{ env.VERSION }}.jar ./release/mc-screenshot-mcp-velocity-${{ env.VERSION }}.jar
-
-      - name: Attest JAR artifacts
-        uses: actions/attest-build-provenance@v4
+      - uses: actions/attest-build-provenance@v4
         with:
-          subject-path: './release/*.jar'
+          subject-path: |
+            fabric/build/libs/mc-screenshot-mcp-fabric-*.jar
+            velocity/build/libs/mc-screenshot-mcp-velocity-*.jar
 
-      - name: Upload to GitHub Release
-        run: |
-          gh release upload ${{ github.event.release.tag_name }} ./release/*.jar --clobber
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: |
+            fabric/build/libs/mc-screenshot-mcp-fabric-*.jar
+            velocity/build/libs/mc-screenshot-mcp-velocity-*.jar
