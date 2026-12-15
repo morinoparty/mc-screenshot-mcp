@@ -43,6 +43,7 @@ jobs:
       test_skipped: ${{ steps.publish-test-results.outputs.skipped }}
       test_failed: ${{ steps.publish-test-results.outputs.failed }}
       attestation_url: ${{ steps.attest.outputs.attestation-url }}
+      build_outcome: ${{ steps.build.outcome }}
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
     steps:
@@ -60,7 +61,9 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # -P は gradle.properties の VersionPlaceholder より優先される。jar は mc-screenshot-mcp-{fabric,velocity}-<sha>.jar になる
+      # テストが失敗してもレポートとプレビューを残すため、ここでは止めず check ジョブで失敗させる
       - name: Build
+        id: build
         continue-on-error: true
         run: ./gradlew build -Pversion=${{ env.COMMIT_SHORT_SHA }}
 
@@ -155,9 +158,26 @@ jobs:
         working-directory: docs
         run: pnpm run typecheck
 
+  # Build (テストを含む) が失敗したらワークフローを失敗させる (Dependabot の自動マージはこの結果を見る)
+  check:
+    needs: build-gradle
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when the Gradle build or its tests failed
+        env:
+          JOB_RESULT: ${{ needs.build-gradle.result }}
+          BUILD_OUTCOME: ${{ needs.build-gradle.outputs.build_outcome }}
+        run: |
+          echo "build-gradle: $JOB_RESULT, Build step: $BUILD_OUTCOME"
+          test "$JOB_RESULT" = success
+          test "$BUILD_OUTCOME" = success
+
   # JAR・レポート・Docs を S3 (R2) へ
+  # Dependabot の PR には secret が渡らないので上げない (comment もこれに続いて動かない)
   upload-s3:
     needs: [setup, build-gradle, build-docs]
+    if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     env:
       COMMIT_SHORT_SHA: ${{ needs.setup.outputs.commit_sha }}
