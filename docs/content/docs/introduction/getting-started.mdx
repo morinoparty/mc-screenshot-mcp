@@ -28,7 +28,7 @@ description: ビルドしてクライアントを起動し、MCP クライアン
 
 ## サーバー側の準備
 
-[Velocity のオフラインバイパス](/docs/guides/velocity-bypass) を設定し、[ボットの権限](/docs/guides/permissions) を付けます。
+[Velocity のオフラインバイパス](/guides/velocity-bypass) を設定し、[ボットの権限](/guides/permissions) を付けます。
 
 ## クライアントの起動
 
@@ -59,7 +59,7 @@ client/run.sh <velocity のホスト> [ポート]
 
 ## MCP クライアントの設定
 
-MCP サーバーは既定で `127.0.0.1` でしか待ち受けません。別のマシンから使う場合は SSH トンネルを張るか、`MCSS_MCP_TOKEN` を設定して公開します ([Kubernetes で動かす](/docs/guides/kubernetes))。
+MCP サーバーは既定で `127.0.0.1` でしか待ち受けません。別のマシンから使う場合は SSH トンネルを張るか、`MCSS_MCP_TOKEN` を設定して公開します ([Kubernetes で動かす](/guides/kubernetes))。
 
 ```bash
 ssh -N -L 25580:127.0.0.1:25580 <クライアントのホスト>
