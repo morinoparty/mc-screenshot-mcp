@@ -31,6 +31,7 @@ import net.irisshaders.iris.shaderpack.option.OptionSet;
 import net.irisshaders.iris.shaderpack.option.values.OptionValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.resources.Identifier;
 
 final class Tools {
     private static final Minecraft MC = Minecraft.getInstance();
@@ -117,17 +118,41 @@ final class Tools {
         return note + "sent: /" + cmd;
     }
 
+    /**
+     * Namespaced so plugins that override /tp (EssentialsX) and their permissions are bypassed.
+     * No rotation argument: some backends reject it ("Incorrect argument"); the view is set client-side instead.
+     */
+    static String tpCommand(double x, double y, double z, Identifier dimension) {
+        // %f, not %s: doubles from 1e7 print as 1.0E7, which the command parser rejects
+        String tp = String.format(Locale.ROOT, "minecraft:tp @s %f %f %f", x, y, z);
+        return dimension == null ? tp : "execute in " + dimension + " run " + tp;
+    }
+
     private static JsonObject screenshot(JsonObject a) throws Exception {
         String note = Session.ensure(a.has("server") ? a.get("server").getAsString() : null);
         if (a.has("x") || a.has("y") || a.has("z")) {
             if (!(a.has("x") && a.has("y") && a.has("z"))) throw new IllegalArgumentException("x, y and z go together");
-            // namespaced so plugins that override /tp (EssentialsX) and their permissions are bypassed
-            String tp = String.format(Locale.ROOT, "minecraft:tp @s %s %s %s %s %s",
-                a.get("x").getAsDouble(), a.get("y").getAsDouble(), a.get("z").getAsDouble(),
-                a.has("yaw") ? a.get("yaw").getAsDouble() : 0.0, a.has("pitch") ? a.get("pitch").getAsDouble() : 0.0);
-            if (a.has("dimension")) tp = "execute in " + a.get("dimension").getAsString() + " run " + tp;
-            runCommand(tp);
-            // shortcut: fixed wait for the server's position packet; poll the player position if it proves flaky.
+            double x = a.get("x").getAsDouble(), y = a.get("y").getAsDouble(), z = a.get("z").getAsDouble();
+            Identifier dimension = a.has("dimension") ? Identifier.parse(a.get("dimension").getAsString()) : null;
+            runCommand(tpCommand(x, y, z, dimension));
+            // a denied or rejected /tp leaves the bot where it was, so wait for the server's position packet
+            long until = System.currentTimeMillis() + 5_000;
+            // the dimension counts too: the bot may already stand at the same coordinates in another one
+            while (!onMain(() -> MC.player != null && MC.level != null && MC.player.distanceToSqr(x, y, z) < 1
+                && (dimension == null || MC.level.dimension().identifier().equals(dimension)))) {
+                if (System.currentTimeMillis() > until)
+                    throw new IllegalStateException("teleport failed; the bot needs minecraft.command.teleport on this backend (see the client log for the server's reply)");
+                // short, so a bot without spectator mode is seen before it falls out of range
+                Thread.sleep(50);
+            }
+            float yaw = a.has("yaw") ? a.get("yaw").getAsFloat() : 0f, pitch = a.has("pitch") ? a.get("pitch").getAsFloat() : 0f;
+            onMain(() -> {
+                if (MC.player == null) throw new IllegalStateException("not connected to a world");
+                MC.player.setYRot(yaw);
+                MC.player.setXRot(pitch);
+                return null;
+            });
+            // hasRenderedAllSections only checks for an empty build queue, which is also empty before the new chunks arrive
             Thread.sleep(1000);
         }
         long deadline = System.currentTimeMillis() + (a.has("timeout_ms") ? a.get("timeout_ms").getAsLong() : 20_000);
