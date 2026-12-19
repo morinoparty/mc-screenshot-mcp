@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -90,5 +91,12 @@ class ScreenshotMcpTest {
     void unknownMethodIsRpcError() throws Exception {
         var res = post("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"nope\"}", null);
         assertEquals(-32601, JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonObject("error").get("code").getAsInt());
+    }
+
+    @Test
+    void tpCommandUsesPlainDecimals() {
+        assertEquals("minecraft:tp @s 12000000.000000 64.500000 -3.000000", Tools.tpCommand(1.2e7, 64.5, -3, null));
+        assertEquals("execute in minecraft:the_nether run minecraft:tp @s 0.000000 64.000000 0.000000",
+            Tools.tpCommand(0, 64, 0, Identifier.parse("the_nether")));
     }
 }

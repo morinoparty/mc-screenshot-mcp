@@ -120,6 +120,7 @@ final class Session {
             }
             Thread.sleep(250);
         }
-        throw new IllegalStateException("timed out " + what);
+        String state = MC.submit(() -> "screen " + MC.gui.screen() + ", overlay " + MC.gui.overlay()).get(60, TimeUnit.SECONDS);
+        throw new IllegalStateException("timed out " + what + " (" + state + ")");
     }
 }
