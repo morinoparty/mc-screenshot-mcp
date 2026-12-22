@@ -113,7 +113,7 @@ jobs:
 
       # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま docs の依存を install する。vp のバージョンは docs/pnpm-workspace.yaml の catalog から決まる
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           working-directory: docs
           node-version-file: .node-version # working-directory からの相対パス
@@ -142,7 +142,7 @@ jobs:
 
       # Vite+ (vp)、Node (docs/.node-version)、pnpm (docs/package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま install する。vp check は vite.config.ts を読むので install が必要
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
           working-directory: docs
           node-version-file: .node-version # working-directory からの相対パス
@@ -244,7 +244,7 @@ jobs:
       BASE: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}/mc-screenshot-mcp/${{ needs.setup.outputs.commit_sha }}
     steps:
       # push ごとに新しいコメントを増やさず、同じコメントを書き換える
-      - uses: marocchino/sticky-pull-request-comment@ce9fea08e4be7d9049893dc16adce10d344b6b2c # v4.0.0
+      - uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           header: preview
           message: |
