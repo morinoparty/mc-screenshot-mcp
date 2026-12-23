@@ -12,7 +12,7 @@ dependencies {
     minecraft("com.mojang:minecraft:26.3")
     implementation("net.fabricmc:fabric-loader:0.20.1")
     // Iris の内部 API (パック切り替え / reload) を直接呼ぶ。実行時は mods/ の Iris を使う
-    compileOnly("maven.modrinth:iris:1.11.7+26.3-fabric")
+    compileOnly("maven.modrinth:iris:1.12.3+26.3-fabric")
 }
 
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
@@ -26,7 +26,7 @@ tasks.processResources {
 dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("maven.modrinth:iris:1.11.7+26.3-fabric")
+    testImplementation("maven.modrinth:iris:1.12.3+26.3-fabric")
 }
 
 tasks.test { useJUnitPlatform() }
