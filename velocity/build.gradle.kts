@@ -8,9 +8,9 @@ repositories {
 }
 
 dependencies {
-    // 4.2.1 は release が publish されていない。稼働中の 4.2.1 と API 互換
-    compileOnly("com.velocitypowered:velocity-api:4.2.0")
-    testImplementation("com.velocitypowered:velocity-api:4.2.0")
+    // 稼働中の 4.2.1 でも動く (使っている API は 4.2.0 から変わらず、コンパイル結果も同じ)
+    compileOnly("com.velocitypowered:velocity-api:4.4.1")
+    testImplementation("com.velocitypowered:velocity-api:4.4.1")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
