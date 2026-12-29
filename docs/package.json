@@ -14,9 +14,9 @@
     "dependencies": {
         "@tanstack/react-router": "1.172.1",
         "@tanstack/react-start": "1.170.3",
-        "fumadocs-core": "17.0.2",
-        "fumadocs-mdx": "16.1.5",
-        "fumadocs-ui": "17.0.2",
+        "fumadocs-core": "17.0.7",
+        "fumadocs-mdx": "16.1.7",
+        "fumadocs-ui": "17.0.7",
         "lucide-react": "^1.96.0",
         "mermaid": "^13.0.0",
         "react": "^19.3.1",
