@@ -53,8 +53,8 @@ importers:
         version: 4.0.0
     devDependencies:
       '@morinoparty/chlorophyll-react':
-        specifier: 1.1.0
-        version: 1.1.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.8.0)(@pandacss/types@2.7.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.1
+        version: 1.1.1(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.8.0)(@pandacss/types@2.7.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pandacss/dev':
         specifier: ^2.7.0
         version: 2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35)
@@ -161,10 +161,6 @@ packages:
     resolution: {integrity: sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q==}
     engines: {node: '>=6.0.0'}
     hasBin: true
-
-  '@babel/runtime@7.29.19':
-    resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
-    engines: {node: '>=6.9.0'}
 
   '@babel/runtime@7.29.20':
     resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
@@ -708,8 +704,8 @@ packages:
     peerDependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@morinoparty/chlorophyll-react@1.1.0':
-    resolution: {integrity: sha512-cCzyvVolLIcMb9NZgTv7L9eRp8C0IBZdyXIEYTQf2/ggY1XVZ9Xeb9WDIkNKO1/JhTJehzEqd6I+gv6r3+c22Q==}
+  '@morinoparty/chlorophyll-react@1.1.1':
+    resolution: {integrity: sha512-qpol0zXK/QIJdANOyEvubDJBS1QnaCcCQSq6sSv3PegQgo+W7tFKSlXGD/2r09r3ePzKQiIVvwL+keEX5cy+PA==}
     peerDependencies:
       '@pandacss/dev': ^2.0.0
       '@pandacss/preset-base': ^2.0.0
@@ -3629,8 +3625,8 @@ packages:
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
-  zustand@5.1.0:
-    resolution: {integrity: sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==}
+  zustand@5.1.1:
+    resolution: {integrity: sha512-gFaQOZA92bF7cdh3zdiL66Xu3tXPqiSTzCmQBUYqGwwOaEUX+khKyJfY4mSauIOuZ2fJ7f02roWTGBFwa5a0cg==}
     engines: {node: '>=12.20.0'}
     peerDependencies:
       '@types/react': '>=18.0.0'
@@ -3808,8 +3804,6 @@ snapshots:
   '@babel/parser@7.29.21':
     dependencies:
       '@babel/types': 7.29.20
-
-  '@babel/runtime@7.29.19': {}
 
   '@babel/runtime@7.29.20': {}
 
@@ -4237,7 +4231,7 @@ snapshots:
     dependencies:
       '@mermaid-js/core': 13.0.0
 
-  '@morinoparty/chlorophyll-react@1.1.0(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.8.0)(@pandacss/types@2.7.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@morinoparty/chlorophyll-react@1.1.1(@pandacss/dev@2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35))(@pandacss/preset-base@2.8.0)(@pandacss/types@2.7.0)(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@ark-ui/react': 5.40.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@pandacss/dev': 2.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.35)
@@ -4571,7 +4565,7 @@ snapshots:
 
   '@react-three/fiber@9.8.2(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.156.1)':
     dependencies:
-      '@babel/runtime': 7.29.19
+      '@babel/runtime': 7.29.20
       '@types/webxr': 0.5.24
       base64-js: 1.5.1
       buffer: 6.0.3
@@ -4582,7 +4576,7 @@ snapshots:
       suspend-react: 0.1.3(react@19.3.1)
       three: 0.156.1
       use-sync-external-store: 1.7.0(react@19.3.1)
-      zustand: 5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     optionalDependencies:
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -7563,7 +7557,7 @@ snapshots:
 
   zod@4.6.7: {}
 
-  zustand@5.1.0(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)):
+  zustand@5.1.1(@types/react@19.3.4)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)):
     optionalDependencies:
       '@types/react': 19.3.4
       react: 19.3.1
